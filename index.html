@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070d1f">
+  <title>Merry Christmas</title>
+  <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+  <script src="./config.js"></script>
+  <script src="./mock-api.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body { color: #dce6ff; background: #070d1f; font: 13px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    body { --settings-width: 0px; --settings-bottom: 0px; }
+    #stage { position: absolute; inset: 0 var(--settings-width) var(--settings-bottom) 0; filter: brightness(var(--scene-brightness, 1.30)); }
+    #stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    #stage { background: radial-gradient(ellipse at 28% 62%, #1a2c61 0%, transparent 35%), radial-gradient(ellipse at 77% 58%, #182b60 0%, transparent 34%), radial-gradient(ellipse at 57% 13%, #141d35 0%, #090f21 55%, #050815 100%); }
+    #stage[data-tinted] { background: radial-gradient(ellipse at 26% 61%, color-mix(in srgb, var(--sky-tint) 74%, #6474af) 0%, transparent 40%), radial-gradient(ellipse at 76% 57%, color-mix(in srgb, var(--sky-tint) 82%, #8098cd) 0%, transparent 40%), radial-gradient(ellipse at 54% 12%, color-mix(in srgb, var(--sky-tint) 80%, #303753) 0%, var(--sky-tint) 57%, color-mix(in srgb, var(--sky-tint) 64%, #030510) 100%); }
+    .spine { position: absolute; left: calc((100% - var(--settings-width)) / 2); top: 0; bottom: var(--settings-bottom); width: 1px; background: linear-gradient(transparent, #b8cdf150 21%, #b8cdf164 71%, transparent); pointer-events: none; }
+    header, footer { position: absolute; inset-inline: 0 var(--settings-width); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 24px clamp(16px, 3vw, 50px); pointer-events: none; }
+    header { top: 0; z-index: 2; }
+    footer { bottom: var(--settings-bottom); font-size: 12px; color: #bccbeac2; }
+    .controls { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
+    .label { color: #dbe6ffb8; letter-spacing: .28em; font: italic 15px Georgia, serif; white-space: nowrap; }
+    button { color: #e9efff; background: #142047b3; border: 1px solid #b9cfff35; border-radius: 5px; padding: 7px 11px; font: inherit; cursor: pointer; }
+    button:hover { background: #253963; border-color: #afc5ed9a; }
+    .music { position: relative; }
+    .music summary { display: flex; align-items: center; gap: 5px; color: #e9efff; background: #142047b3; border: 1px solid #b9cfff35; border-radius: 5px; padding: 7px 11px; list-style: none; white-space: nowrap; cursor: pointer; }
+    .music summary::-webkit-details-marker { display: none; }
+    .music summary:hover, .music[open] summary { background: #253963; border-color: #afc5ed9a; }
+    .music summary:focus-visible { outline: 2px solid #e0d5ac; outline-offset: 3px; }
+    .music-panel { position: absolute; z-index: 1; top: calc(100% + 8px); right: 0; width: min(280px, calc(100vw - 32px)); padding: 12px; border: 1px solid #536787; border-radius: 7px; background: #111a32; box-shadow: 0 10px 28px #02050bae; }
+    .music-panel label { display: block; margin-bottom: 5px; }
+    #music-track { width: 100%; margin-bottom: 9px; padding: 6px 8px; color: #eef2ff; background: #152138; border: 1px solid #536787; border-radius: 4px; font: inherit; color-scheme: dark; }
+    #music-message { margin: 8px 0 0; color: #ffcca8; line-height: 1.45; }
+    #music-message:empty { display: none; }
+    #hand-preview { position: absolute; z-index: 2; bottom: 73px; left: clamp(12px, 3vw, 50px); width: min(248px, calc(100vw - 24px)); padding: 10px; border: 1px solid #536787; border-radius: 8px; background: #111a32ed; box-shadow: 0 10px 28px #02050bae; }
+    #hand-preview[hidden], .hand-marker[hidden] { display: none; }
+    .hand-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .hand-preview-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+    #hand-preview-close { min-width: 26px; padding: 2px 5px; line-height: 1.25; }
+    #hand-preview-frame { position: relative; width: min(100%, calc(31dvh * var(--camera-aspect, 1.333))); margin-inline: auto; aspect-ratio: var(--camera-aspect, 1.333); overflow: hidden; border-radius: 4px; background: #080e1b; }
+    #hand-preview-video { display: block; width: 100%; height: 100%; transform: scaleX(-1); }
+    #hand-preview-frame[data-live]::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 1px dashed #eef4ffa0; pointer-events: none; }
+    .hand-marker { position: absolute; z-index: 1; translate: -50% -50%; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: #80ceff; box-shadow: 0 0 7px #071426; }
+    #hand-preview-left { background: #f8bb83; }
+    #hand-preview-status { margin: 8px 0 0; color: #d9e8ff; font-size: 12px; line-height: 1.5; }
+    button:focus-visible { outline: 2px solid #e0d5ac; outline-offset: 3px; }
+    #status::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #bcd9ff; margin-right: 8px; box-shadow: 0 0 9px #9abfff; vertical-align: 1px; }
+    #hint { text-align: right; line-height: 1.6; }
+    #photo-view { position: absolute; inset: 0 0 0 50%; display: grid; place-items: center; overflow: hidden; z-index: 1; pointer-events: none; }
+    #photo-view[hidden] { display: none; }
+    #photo-view::before { content: ''; position: absolute; inset: 0; background: #040814a8; opacity: 0; transition: opacity 240ms ease; }
+    #photo-view[data-open]::before { opacity: 1; }
+    #photo-frame { position: relative; width: min(86%, 34rem, calc(70dvh * var(--photo-aspect, .77))); aspect-ratio: var(--photo-aspect, .77); margin: 0; background: #101a32; border: 1px solid #dce6ff96; border-radius: 5px; box-shadow: 0 14px 42px #000a; }
+    #photo-view[data-open] #photo-frame { pointer-events: auto; }
+    #photo-frame img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+    @media(prefers-reduced-motion: reduce) { #photo-view::before { transition: none; } }
+    #letter-pager { position: absolute; bottom: calc(62px + var(--settings-bottom)); left: 25%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; white-space: nowrap; color: #f5d4ac; }
+    body.settings-open #letter-pager { visibility: hidden; }
+    #letter-pager[hidden] { display: none; }
+    #letter-pager button { padding: 4px 8px; }
+    button:disabled { opacity: .35; cursor: default; }
+    #letter-editor { width: min(92vw, 520px); max-height: 85dvh; padding: 24px; color: #eef1ff; background: #111a32; border: 1px solid #62749d; border-radius: 12px; box-shadow: 0 18px 70px #0009; }
+    #letter-editor::backdrop { background: #050818bf; }
+    #letter-editor h1 { margin: 0 0 8px; font: 600 22px "Microsoft YaHei", sans-serif; color: #fff0dc; }
+    #letter-editor p { margin: 0 0 20px; color: #c0cce4; line-height: 1.55; }
+    #letter-editor label { display: grid; gap: 5px; margin-bottom: 15px; }
+    #letter-editor input, #letter-editor textarea { width: 100%; min-width: 0; padding: 9px 11px; background: #0b1428; color: #f3f5ff; border: 1px solid #486080; border-radius: 4px; font: inherit; line-height: 1.65; }
+    #letter-editor textarea { min-height: 145px; max-height: 38vh; resize: vertical; }
+    #letter-editor .editor-actions { display: flex; justify-content: flex-end; gap: 7px; }
+    #letter-editor [type="submit"] { background: #503d37; border-color: #dca77b70; }
+    body.settings-open { --settings-width: min(372px, 42vw); }
+    body.settings-open .controls { visibility: hidden; }
+    #appearance { position: absolute; inset: 0 0 0 auto; width: var(--settings-width); background: #0d1527; color: #eef2ff; border-left: 1px solid #384766; box-shadow: -15px 0 40px #02050b80; z-index: 2; display: grid; grid-template-rows: auto 1fr auto; }
+    #appearance[hidden] { display: none; }
+    .appearance-head, .appearance-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 18px; }
+    .appearance-head { border-bottom: 1px solid #29354d; }
+    .appearance-head h1 { margin: 0; font-size: 18px; font-weight: 600; color: #fff3e4; }
+    .appearance-body { padding: 14px 18px 18px; min-height: 0; overflow-y: auto; scrollbar-color: #4a6182 #121a2c; }
+    .appearance-body fieldset { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+    .appearance-body legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #e8edff; }
+    .preview-modes, .photo-tools { display: flex; flex-wrap: wrap; gap: 5px; }
+    .preview-modes button, .photo-tools button { padding: 5px 8px; }
+    .preview-modes button[aria-pressed="true"] { border-color: #e2b987a1; color: #ffe8c8; background: #3b333b; }
+    #photo-summary { margin: 7px 0; font-size: 12px; color: #c1cce3; }
+    #photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; max-height: 245px; overflow-y: auto; }
+    #photo-list li { min-width: 0; border-radius: 5px; background: #17243b; overflow: hidden; border: 1px solid #324463; }
+    #photo-list img { display: block; width: 100%; height: 61px; object-fit: cover; background: #1b2942; }
+    .photo-order { display: flex; justify-content: space-evenly; }
+    .photo-order button { flex: 1; padding: 2px 0; border: 0; border-radius: 0; background: transparent; }
+    .appearance-colors { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .appearance-colors label { display: flex; align-items: center; gap: 7px; padding: 5px 7px; min-width: 0; border: 1px solid #344360; border-radius: 5px; color: #dce6fb; }
+    .appearance-colors input { width: 29px; height: 26px; padding: 1px; background: transparent; border: 0; cursor: pointer; }
+    .appearance-range { margin: 10px 0; display: flex; align-items: center; gap: 8px; }
+    .appearance-range input { flex: 1; min-width: 0; accent-color: #e5bb8b; }
+    .appearance-range output { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+    .appearance-select { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .appearance-select select { min-width: 0; flex: 1; padding: 5px 8px; color: #eef2ff; background: #152138; border: 1px solid #486080; border-radius: 4px; font: inherit; color-scheme: dark; }
+    .appearance-actions { flex-wrap: wrap; border-top: 1px solid #29354d; }
+    .appearance-actions div { display: flex; gap: 5px; }
+    #appearance-save { color: #fff1de; background: #514037; border-color: #cca67685; }
+    #appearance-message { margin: 0; width: 100%; color: #ffcca8; font-size: 12px; }
+    #appearance-message:empty { display: none; }
+    #error { position: absolute; inset: 44% 12% auto; text-align: center; line-height: 1.7; }
+    @media(max-width: 760px) {
+      body.settings-open { --settings-width: 0px; --settings-bottom: min(51dvh, 470px); }
+      #appearance { inset: auto 0 0; width: auto; height: var(--settings-bottom); border-left: 0; border-top: 1px solid #384766; }
+      .appearance-head, .appearance-actions { padding: 7px 12px; }
+      .appearance-body { padding: 10px 12px; }
+    }
+    @media(max-width: 650px) { header, footer { padding-block: 13px; font-size: 11px; } header { align-items: flex-start; } .label { margin-top: 5px; font-size: 12px; letter-spacing: .08em; } button, .music summary { padding: 6px; } #letter-pager { bottom: 49px; } }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="左右分屏圣诞粒子场景"></main>
+  <div class="spine" aria-hidden="true"></div>
+  <div id="photo-view" hidden>
+    <figure id="photo-frame"><img id="focused-photo" alt="" draggable="false"></figure>
+  </div>
+  <header>
+    <span class="label">Merry Christmas</span>
+    <div class="controls">
+      <button id="demo" type="button">自动演示</button>
+      <button id="hand-control" type="button" aria-pressed="false">手势控制</button>
+      <button id="hand-preview-toggle" type="button" aria-controls="hand-preview" aria-expanded="false">手势窗口</button>
+      <button id="reset" type="button">重置</button>
+      <button id="edit-appearance" type="button" aria-controls="appearance" aria-expanded="false">外观设置</button>
+      <button id="edit-letter" type="button">编辑信件</button>
+      <button id="fullscreen" type="button">全屏</button>
+      <details class="music" id="music-controls">
+        <summary><span aria-hidden="true">♪</span><span id="music-label">音乐</span></summary>
+        <div class="music-panel">
+          <label for="music-track">曲目</label>
+          <select id="music-track" disabled></select>
+          <button id="music-play" type="button" disabled>播放</button>
+          <p id="music-message" role="status"></p>
+          <audio id="background-music" preload="none" loop hidden></audio>
+        </div>
+      </details>
+    </div>
+  </header>
+  <aside id="hand-preview" aria-labelledby="hand-preview-title" hidden>
+    <div class="hand-preview-head">
+      <h2 id="hand-preview-title">手势窗口</h2>
+      <button id="hand-preview-close" type="button" aria-label="关闭手势窗口">×</button>
+    </div>
+    <div id="hand-preview-frame" aria-hidden="true">
+      <video id="hand-preview-video" muted playsinline disablepictureinpicture></video>
+      <span id="hand-preview-right" class="hand-marker" hidden></span>
+      <span id="hand-preview-left" class="hand-marker" hidden></span>
+    </div>
+    <p id="hand-preview-status" role="status">摄像头已关闭</p>
+  </aside>
+  <nav id="letter-pager" aria-label="信件翻页" hidden>
+    <button type="button" id="letter-previous" aria-label="上一页">‹</button>
+    <span id="letter-page-label" aria-live="polite"></span>
+    <button type="button" id="letter-next" aria-label="下一页">›</button>
+  </nav>
+  <dialog id="letter-editor" aria-labelledby="letter-editor-title">
+    <form id="letter-form">
+      <h1 id="letter-editor-title">编辑圣诞信</h1>
+      <p>这里是示例信。换成想对她说的话，保存后双手张开即可展示。</p>
+      <label>称呼<input name="title" maxlength="40" placeholder="亲爱的……"></label>
+      <label>正文<textarea name="body" maxlength="1800" required spellcheck="false"></textarea></label>
+      <label>落款<input name="signature" maxlength="40" placeholder="你的名字"></label>
+      <div class="editor-actions"><button type="button" id="cancel-letter">取消</button><button type="submit">保存信件</button></div>
+    </form>
+  </dialog>
+  <aside id="appearance" aria-labelledby="appearance-title" hidden>
+    <div class="appearance-head"><h1 id="appearance-title">外观设置</h1><button type="button" id="appearance-close" aria-label="关闭设置">×</button></div>
+    <div class="appearance-body">
+      <fieldset><legend>场景预览</legend><div class="preview-modes" id="preview-modes">
+        <button type="button" data-view="intro" aria-pressed="false">开场</button>
+        <button type="button" data-view="sleigh" aria-pressed="false">雪橇飞行</button>
+        <button type="button" data-view="gallery" aria-pressed="true">照片与信</button>
+      </div></fieldset>
+      <fieldset><legend>环绕照片</legend>
+        <div class="photo-tools">
+          <button type="button" id="photos-add">添加照片</button><button type="button" id="photos-replace">替换全部</button><button type="button" id="photos-default">恢复默认照片</button>
+        </div>
+        <input type="file" id="files" accept="image/*" multiple hidden>
+        <p id="photo-summary" role="status"></p><ol id="photo-list" aria-label="照片顺序"></ol>
+      </fieldset>
+      <fieldset><legend>颜色</legend><div class="appearance-colors" id="appearance-colors"></div></fieldset>
+      <fieldset><legend>画面与动画</legend>
+        <label class="appearance-range">画面亮度 <input type="range" id="scene-brightness" min="60" max="200" step="5" value="130"><output id="scene-brightness-value" for="scene-brightness">130%</output></label>
+        <label class="appearance-range">照片环绕速度 <input type="range" id="photo-speed" min="10" max="200" step="5" value="100"><output id="photo-speed-value" for="photo-speed">1×</output></label>
+        <label class="appearance-select">背景特效 <select id="background-effect">
+          <option value="snow-meteors">雪花与流星</option>
+          <option value="fireworks">粒子烟花</option>
+          <option value="off">关闭</option>
+        </select></label>
+      </fieldset>
+    </div>
+    <div class="appearance-actions">
+      <p id="appearance-message" role="status"></p>
+      <button type="button" id="appearance-default">恢复默认颜色</button>
+      <div><button type="button" id="appearance-cancel">取消</button><button type="button" id="appearance-save">保存</button></div>
+    </div>
+  </aside>
+  <footer><span id="status" aria-live="polite">点击「自动演示」查看圣诞贺卡</span><span id="hint">点击「自动演示」开始</span></footer>
+  <p id="error" role="alert" hidden></p>
+  <script type="module" src="/music.js"></script>
+  <script type="module">
+    import('/scene.js').catch(error => {
+      console.error(error);
+      const notice = document.querySelector('#error');
+      notice.textContent = location.protocol === 'file:'
+        ? '请双击同一文件夹里的「启动圣诞粒子.bat」，浏览器会自动打开场景。'
+        : '场景加载失败。请使用支持 WebGL 2 的浏览器，并通过 app.py 启动页面。';
+      notice.hidden = false;
+      document.querySelector('#status').textContent = '场景不可用';
+    });
+  </script>
+</body>
+</html>
