@@ -202,14 +202,14 @@
   </aside>
   <footer><span id="status" aria-live="polite">点击「自动演示」查看圣诞贺卡</span><span id="hint">点击「自动演示」开始</span></footer>
   <p id="error" role="alert" hidden></p>
-  <script type="module" src="/music.js"></script>
+  <script type="module" src="./music.js"></script>
   <script type="module">
-    import('/scene.js').catch(error => {
+    import('./scene.js').catch(error => {
       console.error(error);
       const notice = document.querySelector('#error');
       notice.textContent = location.protocol === 'file:'
         ? '请双击同一文件夹里的「启动圣诞粒子.bat」，浏览器会自动打开场景。'
-        : '场景加载失败。请使用支持 WebGL 2 的浏览器，并通过 app.py 启动页面。';
+        : '场景加载失败，请刷新重试，或更换 Edge / Chrome 浏览器。';
       notice.hidden = false;
       document.querySelector('#status').textContent = '场景不可用';
     });
