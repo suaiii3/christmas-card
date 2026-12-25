@@ -851,8 +851,16 @@ addEventListener('pagehide', stopBrowserHands);
 document.querySelector('#demo').addEventListener('click', playDemo);
 document.querySelector('#reset').addEventListener('click', () => restart());
 function fullscreen() {
-  const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-  request.catch(console.warn);
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    return;
+  }
+  document.documentElement.requestFullscreen().then(() => {
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  }).catch(console.warn);
 }
 document.querySelector('#fullscreen').addEventListener('click', fullscreen);
 addEventListener('keydown', event => {
