@@ -111,15 +111,9 @@
       .appearance-body { padding: 10px 12px; }
     }
     @media(max-width: 650px) { header, footer { padding-block: 13px; font-size: 11px; } header { align-items: flex-start; } .label { margin-top: 5px; font-size: 12px; letter-spacing: .08em; } button, .music summary { padding: 6px; } #letter-pager { bottom: 49px; } }
-    #rotate-hint { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 32px); padding: 9px 10px 9px 15px; border-radius: 22px; background: #142047f5; border: 1px solid #b9cfff55; color: #eaf0ff; font-size: 13px; white-space: nowrap; box-shadow: 0 8px 24px #0008; transition: opacity .6s ease; }
-    #rotate-hint[hidden] { display: none; }
-    #rotate-hint.fade { opacity: 0; pointer-events: none; }
-    #rotate-hint button { padding: 3px 9px; border-radius: 14px; background: #2a3d66; }
-    @media (orientation: landscape) { #rotate-hint { display: none; } }
   </style>
 </head>
 <body>
-  <div id="rotate-hint" hidden><span>📱 旋转手机，横屏观看更完整</span><button type="button" id="rotate-hint-close" aria-label="关闭提示">×</button></div>
   <main id="stage" aria-label="左右分屏圣诞粒子场景"></main>
   <div class="spine" aria-hidden="true"></div>
   <div id="photo-view" hidden>
@@ -219,25 +213,6 @@
       notice.hidden = false;
       document.querySelector('#status').textContent = '场景不可用';
     });
-  </script>
-  <script>
-    (function () {
-      const hint = document.getElementById('rotate-hint');
-      if (!hint) return;
-      const portraitPhone = () => matchMedia('(max-width: 768px) and (orientation: portrait)').matches;
-      const show = () => {
-        if (!portraitPhone()) return;
-        hint.hidden = false;
-        hint.classList.remove('fade');
-        setTimeout(() => hint.classList.add('fade'), 9000);
-      };
-      document.getElementById('rotate-hint-close').addEventListener('click', () => { hint.hidden = true; });
-      if (portraitPhone()) setTimeout(show, 1500);
-      matchMedia('(orientation: portrait)').addEventListener('change', e => {
-        if (e.matches) show();
-        else { hint.hidden = true; hint.classList.remove('fade'); }
-      });
-    })();
   </script>
 </body>
 </html>
