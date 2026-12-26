@@ -20,7 +20,10 @@ window.CARD_CONFIG = {
     { type: "file", url: "./photos/photo3.jpg", name: "微信图片_20261226003009.jpg" },
     { type: "file", url: "./photos/photo4.jpg", name: "微信图片_20261226003018.jpg" },
     { type: "file", url: "./photos/photo5.jpg", name: "微信图片_20261226003022.jpg" },
-    { type: "file", url: "./photos/photo6.jpg", name: "微信图片_20261226003316.jpg" }
+    { type: "file", url: "./photos/photo6.jpg", name: "微信图片_20261226003316.jpg" },
+    { type: "file", url: "./photos/photo7.jpg", name: "拍立得合照" },
+    { type: "file", url: "./photos/photo8.jpg", name: "抱着小狮子的睡颜" },
+    { type: "file", url: "./photos/photo9.jpg", name: "晚餐合照" }
   ],
 
   // 照片（保留空数组，实际按上面的 photoOrder 加载）
